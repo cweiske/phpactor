@@ -104,6 +104,34 @@ class ClassMoveCommandTest extends SystemTestCase
         $this->assertSuccess($process);
     }
 
+    /**
+     * @see https://github.com/phpactor/phpactor/issues/2316
+     */
+    public function testAddsImportsForClassesNoLongerInNamespaceScope(): void
+    {
+        $this->workspace()->put('lib/Badger/Honey.php', <<<'PHP'
+            <?php
+
+            namespace Animals\Badger;
+
+            use Animals\Badger;
+
+            class Honey extends Badger
+            {
+                public function doSomething(Carnivorous $carnivorous): void
+                {
+                }
+            }
+            PHP);
+
+        $process = $this->phpactorFromStringArgs('class:move lib/Badger/Honey.php lib/Aardvark/Southern.php');
+        $this->assertSuccess($process);
+
+        $contents = file_get_contents($this->workspace()->path('lib/Aardvark/Southern.php'));
+        $this->assertStringContainsString('namespace Animals\\Aardvark;', $contents);
+        $this->assertStringContainsString('use Animals\\Badger\\Carnivorous;', $contents);
+    }
+
     public function testMovesRelatedFiles(): void
     {
         $this->workspace()->put('.phpactor.json', json_encode([
