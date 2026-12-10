@@ -44,6 +44,8 @@ use Phpactor\Extension\ObjectRenderer\ObjectRendererExtension;
 use Phpactor\Extension\PhpCodeSniffer\PhpCodeSnifferExtension;
 use Phpactor\Extension\PhpCodeSniffer\PhpCodeSnifferSuggestExtension;
 use Phpactor\Extension\PHPUnit\PHPUnitExtension;
+use Phpactor\Extension\Pest\PestExtension;
+use Phpactor\Extension\Pest\PestSuggestExtension;
 use Phpactor\Extension\Prophecy\ProphecyExtension;
 use Phpactor\Extension\Prophecy\ProphecySuggestExtension;
 use Phpactor\Extension\Symfony\SymfonyExtension;
@@ -272,6 +274,8 @@ class Phpactor
             SymfonyExtension::class,
             SymfonySuggestExtension::class,
             PHPUnitExtension::class,
+            PestExtension::class,
+            PestSuggestExtension::class,
         ];
 
         if (class_exists(DebugExtension::class)) {
