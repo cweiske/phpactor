@@ -1,6 +1,12 @@
 Changelog
 =========
 
+## master
+
+Features:
+
+- pest: Infer the type of `$this` in Pest test closures #2344
+
 ## 2026.11.22.0
 
 Improvements:

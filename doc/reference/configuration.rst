@@ -2752,3 +2752,26 @@ Enable or disable this extension
 
 **Default**: ``false``
 
+
+.. _PestExtension:
+
+
+PestExtension
+-------------
+
+
+.. _param_pest.enabled:
+
+
+``pest.enabled``
+""""""""""""""""
+
+
+Type: boolean
+
+
+Enable or disable this extension
+
+
+**Default**: ``false``
+
