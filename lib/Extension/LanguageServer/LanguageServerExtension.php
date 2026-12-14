@@ -79,6 +79,7 @@ use Phpactor\LanguageServer\Core\Server\ServerStats;
 use Phpactor\LanguageServer\Middleware\ShutdownMiddleware;
 use Phpactor\LanguageServer\Service\DiagnosticsService;
 use Phpactor\LanguageServer\WorkDoneProgress\ProgressNotifier;
+use Phpactor\Extension\LanguageServer\WorkDoneProgress\DelayedProgressNotifier;
 use Phpactor\MapResolver\Resolver;
 use Phpactor\MapResolver\ResolverErrors;
 use Phpactor\Extension\OpenTelemetry\OpenTelemetryExtension;
@@ -525,7 +526,7 @@ class LanguageServerExtension implements Extension
                 new ThereCanOnlyBeOneCodeActionProvider($provider),
                 /** @phpstan-ignore-next-line */
                 $this->workspace($container),
-                $container->get(ProgressNotifier::class),
+                new DelayedProgressNotifier($container->get(ProgressNotifier::class), 1000),
             );
         }, [ self::TAG_METHOD_HANDLER => []]);
 
