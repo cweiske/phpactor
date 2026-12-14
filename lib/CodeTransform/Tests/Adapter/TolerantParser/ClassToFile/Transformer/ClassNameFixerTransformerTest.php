@@ -5,6 +5,7 @@ namespace Phpactor\CodeTransform\Tests\Adapter\TolerantParser\ClassToFile\Transf
 use PHPUnit\Framework\Attributes\DataProvider;
 use Generator;
 use Phpactor\ClassFileConverter\Adapter\Composer\ComposerFileToClass;
+use Phpactor\CodeTransform\Adapter\TolerantParser\ClassToFile\Transformer\ClassNameFixerExemption;
 use Phpactor\CodeTransform\Adapter\TolerantParser\ClassToFile\Transformer\ClassNameFixerTransformer;
 use Phpactor\CodeTransform\Domain\Exception\TransformException;
 use Phpactor\CodeTransform\Domain\SourceCode;
@@ -90,6 +91,29 @@ class ClassNameFixerTransformerTest extends AdapterTestCase
         ];
     }
 
+    public function testExemptFilesAreNotFixed(): void
+    {
+        $workspace = $this->workspace();
+        $workspace->reset();
+        $workspace->loadManifest((string)file_get_contents(__DIR__ . '/fixtures/fixNamespace1.test'));
+
+        $exemption = new class() implements ClassNameFixerExemption {
+            public function isExempt(string $path): bool
+            {
+                return true;
+            }
+        };
+        $transformer = $this->createTransformer($workspace, [$exemption]);
+
+        $source = SourceCode::fromStringAndPath(
+            $workspace->getContents('PathTo/FileOne.php'),
+            $this->workspace()->path('PathTo/FileOne.php')
+        );
+
+        $this->assertCount(0, wait($transformer->diagnostics($source)));
+        $this->assertEquals((string) $source, wait($transformer->transform($source))->apply($source));
+    }
+
     public function testThrowsExceptionIfSourceCodeHasNoPath(): void
     {
         $this->expectException(TransformException::class);
@@ -143,11 +167,14 @@ class ClassNameFixerTransformerTest extends AdapterTestCase
         return $this->initComposer($workspace);
     }
 
-    private function createTransformer(Workspace $workspace): ClassNameFixerTransformer
+    /**
+     * @param list<ClassNameFixerExemption> $exemptions
+     */
+    private function createTransformer(Workspace $workspace, array $exemptions = []): ClassNameFixerTransformer
     {
         $autoload = $this->initComposer($workspace);
         $fileToClass = new ComposerFileToClass($autoload);
-        $transformer = new ClassNameFixerTransformer($fileToClass);
+        $transformer = new ClassNameFixerTransformer($fileToClass, exemptions: $exemptions);
         return $transformer;
     }
 }

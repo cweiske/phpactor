@@ -33,9 +33,13 @@ use RuntimeException;
 
 class ClassNameFixerTransformer implements Transformer
 {
+    /**
+     * @param list<ClassNameFixerExemption> $exemptions
+     */
     public function __construct(
         private FileToClass $fileToClass,
         private AstProvider $parser = new TolerantAstProvider(),
+        private array $exemptions = [],
     ) {
     }
 
@@ -47,6 +51,10 @@ class ClassNameFixerTransformer implements Transformer
         if ($code->uri()->scheme() !== 'file') {
             throw new TransformException(sprintf('Source is not a file:// it is "%s"', $code->uri()->scheme()));
         }
+        if ($this->isExempt($code)) {
+            return new Success(TextEdits::none());
+        }
+
         $classFqn = $this->determineClassFqn($code);
         $correctClassName = $classFqn->name();
         $correctNamespace = $classFqn->namespace();
@@ -72,6 +80,9 @@ class ClassNameFixerTransformer implements Transformer
     public function diagnostics(SourceCode $code): Promise
     {
         if ($code->uri()->scheme() !== 'file') {
+            return new Success(Diagnostics::none());
+        }
+        if ($this->isExempt($code)) {
             return new Success(Diagnostics::none());
         }
         $rootNode = $this->parser->get($code);
@@ -179,6 +190,22 @@ class ClassNameFixerTransformer implements Transformer
             $namespaceDefinition->getEndPosition() - $namespaceDefinition->getStartPosition(),
             $statement
         );
+    }
+
+    private function isExempt(SourceCode $code): bool
+    {
+        $path = $code->uri()->path();
+        if (!$path) {
+            return false;
+        }
+
+        foreach ($this->exemptions as $exemption) {
+            if ($exemption->isExempt($path)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function lastLeadingDeclareStatement(SourceFileNode $rootNode): ?DeclareStatement

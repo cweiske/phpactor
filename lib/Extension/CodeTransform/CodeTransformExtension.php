@@ -21,6 +21,7 @@ use Phpactor\CodeBuilder\Adapter\TolerantParser\TolerantUpdater;
 use Phpactor\CodeTransform\Adapter\DocblockParser\ParserDocblockUpdater;
 use Phpactor\CodeTransform\Adapter\Native\GenerateNew\ClassGenerator;
 use Phpactor\CodeTransform\Adapter\TolerantParser\ClassToFile\Transformer\ClassNameFixerTransformer;
+use Phpactor\CodeTransform\Adapter\TolerantParser\ClassToFile\Transformer\ClassNameFixerExemption;
 use Phpactor\CodeTransform\Adapter\TolerantParser\Refactor\TolerantChangeVisiblity;
 use Phpactor\CodeTransform\Adapter\TolerantParser\Refactor\TolerantImportName;
 use Phpactor\CodeTransform\Adapter\TolerantParser\Refactor\TolerantExtractExpression;
@@ -89,6 +90,7 @@ class CodeTransformExtension implements Extension
 {
     public const TAG_FROM_EXISTING_GENERATOR = 'code_transform.from_existing_generator';
     public const TAG_TRANSFORMER = 'code_transform.transformer';
+    public const TAG_CLASS_NAME_FIXER_EXEMPTION = 'code_transform.class_name_fixer.exemption';
     public const TAG_NEW_CLASS_GENERATOR = 'code_transform.new_class_generator';
     public const SERVICE_CLASS_GENERATORS = 'code_transform.new_class_generators';
     public const SERVICE_CLASS_INFLECTORS = 'code_transform.from_existing_generators';
@@ -516,8 +518,14 @@ class CodeTransformExtension implements Extension
         }, [ 'code_transform.transformer' => [ 'name' => 'implement_contracts' ]]);
 
         $container->register('code_transform.transformer.fix_namespace_class_name', function (Container $container) {
+            $exemptions = [];
+            foreach (array_keys($container->getServiceIdsForTag(self::TAG_CLASS_NAME_FIXER_EXEMPTION)) as $serviceId) {
+                $exemptions[] = $container->expect($serviceId, ClassNameFixerExemption::class);
+            }
+
             return new ClassNameFixerTransformer(
-                $container->get('class_to_file.file_to_class')
+                $container->get('class_to_file.file_to_class'),
+                exemptions: $exemptions,
             );
         }, [ 'code_transform.transformer' => [ 'name' => 'fix_namespace_class_name' ]]);
 

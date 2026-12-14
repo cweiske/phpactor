@@ -5,6 +5,8 @@ namespace Phpactor\Extension\Pest;
 use Phpactor\Container\Container;
 use Phpactor\Container\ContainerBuilder;
 use Phpactor\Container\OptionalExtension;
+use Phpactor\Extension\CodeTransform\CodeTransformExtension;
+use Phpactor\Extension\Pest\CodeTransform\PestTestFileExemption;
 use Phpactor\Extension\Pest\WorseReflection\PestClosureWalker;
 use Phpactor\Extension\Pest\WorseReflection\PestTestCaseResolver;
 use Phpactor\Extension\WorseReflection\WorseReflectionExtension;
@@ -23,6 +25,10 @@ class PestExtension implements OptionalExtension
         $container->register('pest.frame_walker.closure', function (Container $container) {
             return new PestClosureWalker($container->get(PestTestCaseResolver::class));
         }, [ WorseReflectionExtension::TAG_FRAME_WALKER => [] ]);
+
+        $container->register(PestTestFileExemption::class, function (Container $container) {
+            return new PestTestFileExemption();
+        }, [ CodeTransformExtension::TAG_CLASS_NAME_FIXER_EXEMPTION => [] ]);
     }
 
     public function configure(Resolver $schema): void
